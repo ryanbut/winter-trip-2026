@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冬季行2026｜每日行程倒計時公佈</title>
+  <style>
+    :root {
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #334155;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --info: #7dd3fc;
+      --locked: #94a3b8;
+      --card: rgba(15, 23, 42, 0.82);
+      --card-2: rgba(30, 41, 59, 0.78);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC",
+        "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(220, 38, 38, 0.24), transparent 28%),
+        radial-gradient(circle at 80% 0%, rgba(22, 163, 74, 0.18), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(250, 204, 21, 0.12), transparent 35%),
+        linear-gradient(160deg, #081225, #10203a 45%, #0f172a);
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    .lights {
+      position: fixed;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 56px;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to right,
+        transparent 0 22px,
+        rgba(148, 163, 184, 0.35) 22px 24px,
+        transparent 24px 48px
+      );
+    }
+
+    .bulb {
+      position: absolute;
+      top: 18px;
+      width: 12px;
+      height: 16px;
+      border-radius: 999px;
+      box-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+      opacity: 0.95;
+      animation: glow 1.8s infinite ease-in-out, twinkle 2.6s infinite ease-in-out;
+    }
+    @keyframes glow {
+      0%, 100% { transform: translateY(0); opacity: 0.76; }
+      50% { transform: translateY(2px); opacity: 1; }
+    }
+    @keyframes twinkle {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.18) saturate(1.25); }
+    }
+
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .flake {
+      position: absolute;
+      top: -10%;
+      color: rgba(255,255,255,0.92);
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      text-shadow: 0 0 6px rgba(255,255,255,0.45);
+      user-select: none;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      10% { opacity: .92; }
+      100% { transform: translateY(110vh) translateX(22px); opacity: .12; }
+    }
+
+    .switch-ritual {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(186, 230, 253, 0.32), rgba(2, 6, 23, 0.82) 62%),
+        rgba(2, 6, 23, 0.72);
+    }
+    .switch-ritual.active { animation: ritual 1.1s ease forwards; }
+    @keyframes ritual {
+      0% { opacity: 0; }
+      18% { opacity: .95; }
+      35% { opacity: .6; }
+      58% { opacity: .86; }
+      100% { opacity: 0; }
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 42px auto 0;
+      position: relative;
+      z-index: 3;
+    }
+
+    .hero, .panel, .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.3);
+    }
+
+    .hero {
+      padding: 16px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 90% 0%, rgba(59, 130, 246, .12), transparent 35%),
+        radial-gradient(circle at 10% 100%, rgba(250, 204, 21, .08), transparent 40%),
+        var(--card);
+    }
+
+    .hero::after {
+      content: "✦ ✦ ✦";
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      color: rgba(250, 204, 21, 0.45);
+      letter-spacing: 6px;
+      font-size: 11px;
+      pointer-events: none;
+      animation: sparkle 2.6s ease-in-out infinite;
+    }
+    @keyframes sparkle {
+      0%, 100% { opacity: .28; transform: translateY(0); }
+      50% { opacity: .72; transform: translateY(-2px); }
+    }
+
+    .hero-top {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .left-chips, .right-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .chip {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .2px;
+      border: 1px solid transparent;
+    }
+    .chip-theme {
+      border-color: rgba(250, 204, 21, .45);
+      color: #fde68a;
+      background: rgba(250, 204, 21, .12);
+    }
+
+    .btn {
+      border: 1px solid #64748b;
+      color: #e2e8f0;
+      background: linear-gradient(180deg, rgba(30,41,59,.86), rgba(15,23,42,.92));
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: .2s ease;
+    }
+    .btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(2, 6, 23, .35);
+    }
+
+    .btn-jump {
+      border-color: rgba(125, 211, 252, .65);
+      color: #dff6ff;
+      background: linear-gradient(180deg, rgba(14,116,144,.34), rgba(14,116,144,.2));
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, .2);
+    }
+
+    h1 {
+      margin: 8px 0 8px;
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.24;
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .filters {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-title {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .filter-btn {
+      border: 1px solid rgba(100, 116, 139, .7);
+      background: rgba(15, 23, 42, .8);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .filter-btn:hover { transform: translateY(-1px); }
+    .filter-btn.active {
+      border-color: rgba(125, 211, 252, .8);
+      color: #e0f2fe;
+      background: rgba(14, 116, 144, .22);
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, .25), 0 0 14px rgba(56,189,248,.12);
+    }
+
+    .today-pick {
+      margin-top: 12px;
+      border: 1px solid rgba(125, 211, 252, .45);
+      background: linear-gradient(180deg, rgba(14, 116, 144, .16), rgba(14, 116, 144, .1));
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #e0f2fe;
+      line-height: 1.7;
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, .14) inset;
+    }
+    .today-pick strong { color: #7dd3fc; }
+
+    .count-box {
+      margin-top: 14px;
+      background: var(--card-2);
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .count-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .unit {
+      background: rgba(15, 23, 42, .9);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      text-align: center;
+      padding: 10px 6px;
+      transition: all .25s ease;
+    }
+    .unit.pulse {
+      transform: translateY(-2px);
+      border-color: rgba(125, 211, 252, .8);
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, .25), 0 0 20px rgba(56, 189, 248, .2);
+    }
+    .val {
+      font-size: clamp(20px, 4vw, 28px);
+      line-height: 1.1;
+      font-weight: 800;
+      color: var(--info);
+    }
+    .name { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+    .status { margin-top: 10px; font-size: 14px; animation: fadeIn .35s ease; }
+    .status .ok { color: var(--ok); font-weight: 800; }
+    .status .warn { color: var(--warn); font-weight: 800; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(2px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel { padding: 14px; margin-bottom: 12px; }
+    .panel h2 { margin: 0 0 10px; font-size: 16px; color: #e2e8f0; letter-spacing: .2px; }
+
+    .timeline-wrap { overflow-x: auto; padding-bottom: 2px; }
+    .timeline {
+      min-width: 860px;
+      display: grid;
+      grid-template-columns: repeat(11, minmax(120px, 1fr));
+      gap: 10px;
+      position: relative;
+      padding-top: 6px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 10px; right: 10px; top: 36px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(148,163,184,.3), rgba(148,163,184,.15));
+    }
+
+    .node {
+      position: relative;
+      background: rgba(15, 23, 42, .88);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 9px;
+      min-height: 92px;
+      z-index: 1;
+    }
+    .dot {
+      width: 12px; height: 12px; border-radius: 999px;
+      margin-bottom: 8px;
+      box-shadow: 0 0 0 3px rgba(148,163,184,.2);
+      background: #64748b;
+    }
+    .node.open { border-color: rgba(34,197,94,.46); }
+    .node.open .dot { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+    .node.pending { border-color: rgba(251,191,36,.5); border-style: dashed; }
+    .node.pending .dot { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.2); }
+    .node.locked { opacity: .88; }
+    .node.today {
+      box-shadow: 0 0 0 1px rgba(125,211,252,.32), 0 0 22px rgba(56,189,248,.16);
+    }
+    .node-day { font-size: 12px; color: #94a3b8; font-weight: 700; }
+    .node-title { font-size: 13px; color: #f1f5f9; font-weight: 800; margin-top: 2px; line-height: 1.4; }
+    .node-meta { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+
+    .list { display: grid; gap: 10px; }
+
+    .item {
+      border-radius: 12px;
+      padding: 14px;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+      scroll-margin-top: 84px;
+    }
+    .item:hover { transform: translateY(-1px); }
+
+    .item.state-open { border-color: rgba(34, 197, 94, .45); box-shadow: 0 0 0 1px rgba(34, 197, 94, .16); }
+    .item.state-pending { border-color: rgba(251, 191, 36, .5); border-style: dashed; }
+    .item.state-locked { opacity: .9; border-color: rgba(100, 116, 139, .56); }
+    .item.is-today { box-shadow: 0 0 0 1px rgba(125, 211, 252, .34), 0 0 24px rgba(56, 189, 248, .14); }
+
+    .item.jump-flash { animation: jumpFlash 1s ease; }
+    @keyframes jumpFlash {
+      0% { box-shadow: 0 0 0 1px rgba(125,211,252,.2), 0 0 0 rgba(56,189,248,0); }
+      40% { box-shadow: 0 0 0 1px rgba(56,189,248,.7), 0 0 28px rgba(56,189,248,.45); }
+      100% { box-shadow: 0 0 0 1px rgba(125,211,252,.2), 0 0 0 rgba(56,189,248,0); }
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .left { min-width: 0; flex: 1; }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 4px 9px;
+      margin-bottom: 7px;
+      border: 1px solid transparent;
+      letter-spacing: .2px;
+    }
+    .b-open { color: #86efac; background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.42); }
+    .b-lock { color: #e2e8f0; background: rgba(100, 116, 139, 0.22); border-color: rgba(100, 116, 139, 0.4); }
+    .b-pending { color: #fde68a; background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.4); }
+
+    .title { font-size: 16px; font-weight: 800; line-height: 1.5; word-break: break-word; }
+    .meta { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .btn-open {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .btn-disabled { color: var(--locked); pointer-events: none; cursor: not-allowed; }
+
+    .preview {
+      margin-top: 10px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.86);
+      padding: 10px 12px;
+    }
+    .preview-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #fef3c7;
+      font-weight: 800;
+    }
+    .preview ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.85;
+    }
+    .hotel {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 197, 94, .35);
+      background: rgba(34, 197, 94, .12);
+      color: #dcfce7;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .empty-state {
+      border: 1px dashed rgba(148, 163, 184, .5);
+      border-radius: 12px;
+      padding: 14px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, .68);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .skeleton-card, .timeline-skeleton-node {
+      position: relative;
+      overflow: hidden;
+      background: rgba(15, 23, 42, .75);
+      border: 1px solid rgba(71, 85, 105, .55);
+      border-radius: 12px;
+    }
+    .skeleton-card { padding: 14px; min-height: 120px; }
+    .timeline-skeleton-node { min-height: 92px; }
+    .sk-line {
+      height: 12px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, .22);
+      margin-bottom: 8px;
+    }
+    .sk-line.sm { width: 35%; height: 10px; }
+    .sk-line.md { width: 60%; }
+    .sk-line.lg { width: 88%; }
+
+    .skeleton-card::after, .timeline-skeleton-node::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+    .foot {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.6;
+    }
+    code {
+      background: rgba(15, 23, 42, .85);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 1px 6px;
+    }
+
+    .emergency-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .emergency-overlay.active { display: flex; }
+
+    .emergency-card {
+      width: 100%;
+      max-width: 640px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.98), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 16px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+      padding: 18px;
+    }
+    .emergency-title {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fecaca;
+    }
+    .type-area {
+      min-height: 92px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 12px;
+      line-height: 1.8;
+      color: #f8fafc;
+      font-size: 17px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .type-line { display: block; }
+    .type-line + .type-line { margin-top: 4px; }
+    .cursor::after {
+      content: "▋";
+      margin-left: 2px;
+      animation: blink 0.8s infinite;
+      color: #93c5fd;
+    }
+    @keyframes blink {
+      0%,49% { opacity: 1; }
+      50%,100% { opacity: 0; }
+    }
+
+    .emergency-actions { margin-top: 14px; display: flex; justify-content: flex-end; }
+    .close-btn {
+      border: 1px solid rgba(100,116,139,.7);
+      background: rgba(100,116,139,.18);
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all .25s ease;
+    }
+    .close-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .close-btn.ready {
+      border-color: rgba(34,197,94,.56);
+      background: rgba(34,197,94,.18);
+      color: #bbf7d0;
+      box-shadow: 0 0 0 1px rgba(34,197,94,.18), 0 0 14px rgba(34,197,94,.18);
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      .wrap { margin-top: 36px; }
+      .hero, .panel, .item { padding: 12px; }
+      .top { flex-direction: column; align-items: flex-start; }
+      .btn { width: 100%; text-align: center; }
+      .timeline { min-width: 760px; }
+      .right-actions { width: 100%; }
+      .right-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lights" id="lights"></div>
+  <div class="snow-layer" id="snowFar"></div>
+  <div class="snow-layer" id="snowMid"></div>
+  <div class="snow-layer" id="snowNear"></div>
+  <div class="switch-ritual" id="switchRitual"></div>
+
+  <div class="emergency-overlay" id="emergencyOverlay">
+    <div class="emergency-card" role="dialog" aria-modal="true" aria-labelledby="emergencyTitle">
+      <h2 class="emergency-title" id="emergencyTitle">⚠️ 行程緊急通知</h2>
+      <div class="type-area">
+        <span class="type-line cursor" id="typeLine1"></span>
+        <span class="type-line" id="typeLine2"></span>
+      </div>
+      <div class="emergency-actions">
+        <button class="close-btn" id="closeEmergency" disabled>關閉通知，繼續瀏覽</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-top">
+        <div class="left-chips">
+          <span class="chip chip-theme">🎄 主題：冬季行2026</span>
+        </div>
+        <div class="right-actions">
+          <button class="btn btn-jump" id="jumpTodayBtn">📍 跳到今天</button>
+        </div>
+      </div>
+
+      <h1>🗓️ 冬季行2026｜行程倒計時公佈</h1>
+      <p class="desc">Day 1–5 按每日 00:00（當地時間）解鎖。Day 6–11 顯示沖繩。</p>
+
+      <div class="filters" aria-label="行程篩選">
+        <span class="filter-title">篩選：</span>
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="open">已公布</button>
+        <button class="filter-btn" data-filter="locked">未公布</button>
+        <button class="filter-btn" data-filter="day6to11">Day 6–11</button>
+      </div>
+
+      <div class="today-pick" id="todayPick">今日推薦：讀取中…</div>
+
+      <div class="count-box">
+        <div class="count-label" id="countLabel">距離下一次更新：</div>
+        <div class="count-grid">
+          <div class="unit" id="unitD"><div class="val" id="d">00</div><div class="name">日</div></div>
+          <div class="unit" id="unitH"><div class="val" id="h">00</div><div class="name">時</div></div>
+          <div class="unit" id="unitM"><div class="val" id="m">00</div><div class="name">分</div></div>
+          <div class="unit" id="unitS"><div class="val" id="s">00</div><div class="name">秒</div></div>
+        </div>
+        <div class="status" id="statusText"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🧭 日程時間軸</h2>
+      <div class="timeline-wrap">
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+
+    <section class="list" id="list"></section>
+
+    <p class="foot">
+      可修改：<code>YEAR</code>、<code>day1to5</code>、<code>day6to11Preview</code>、<code>day6to11Official</code>。修改後請重新整理頁面。<br/>
+      ※ 強防作弊版本建議改成後端控制解鎖。
+    </p>
+  </main>
+
+  <script>
+    const YEAR = 2026;
+    const HK_OFFSET_HOURS = 8;
+    const HK_TIMEZONE = "Asia/Hong_Kong";
+
+    function hkDate(y, m, d, hh = 0, mm = 0, ss = 0) {
+      return new Date(Date.UTC(y, m - 1, d, hh - HK_OFFSET_HOURS, mm, ss));
+    }
+
+    function atMidnight(mmdd) {
+      const [m, d] = mmdd.split("-").map(Number);
+      return hkDate(YEAR, m, d, 0, 0, 0);
+    }
+
+    function dayDateByDayNum(dayNum){
+      return hkDate(YEAR, 12, 19 + dayNum, 0, 0, 0);
+    }
+
+    const hokkaidoSwitchTime = hkDate(YEAR, 12, 25, 7, 0, 0);
+    const emergencyStartTime = hkDate(YEAR, 12, 25, 7, 0, 0);
+    const emergencyEndTime = hkDate(YEAR, 12, 25, 9, 30, 0);
+
+    const day1to5 = [
+      { day: 1, date: "12-20", displayDate: "20/12", place: "和歌山", theme: "自駕遊開始日", detail: ["上午：香港出發","中午：台灣中轉","下午：取車，往白濱出發","晚上：拉麵加白良濱海灘"], hotel: "和歌山南部美爵溫泉度假酒店 ♨️" },
+      { day: 2, date: "12-21", displayDate: "21/12", place: "勝智勝浦", theme: "熊野古道行", detail: ["上午：熊野本宮大社","中午：熊野速玉大社","下午：浦島飯店"], hotel: "浦島飯店 ♨️" },
+      { day: 3, date: "12-22", displayDate: "22/12", place: "勝智勝浦 + 白濱", theme: "日出日落行", detail: ["上午：熊野那智大社","中午：橋杭岩","下午：圓月島展望地","晚上：御料理 竹寶"], hotel: "濱千鳥之湯 海舟 ♨️" },
+      { day: 4, date: "12-23", displayDate: "23/12", place: "白濱 + 關西機場", theme: "白濱深度遊", detail: ["上午：三段壁","中午：Toretore市場","下午：天神崎","晚上：返回關西機場"], hotel: "關西機場日航酒店" },
+      { day: 5, date: "12-24", displayDate: "24/12", place: "東京", theme: "往東京出發", detail: ["上午：關西機場去東京","中午：自由時間","晚上：高嶺 Christmas Party"], hotel: "京急 EX 酒店 羽田創新城 ♨️" }
+    ];
+
+    const day6to11Preview = [
+      { day: 6, displayDate: "25/12", place: "沖繩", theme: "沖繩那霸市區慢遊", detail: ["上午：抵達／酒店 Check-in","中午：國際通午餐（沖繩麵、苦瓜料理）","下午：波上宮、波之上海灘散步","晚上：國際通逛街＋屋台小食"], hotel: "" },
+      { day: 7, displayDate: "26/12", place: "沖繩", theme: "首里城文化日", detail: ["上午：首里城公園、守禮門","中午：首里周邊沖繩家庭料理","下午：玉陵、金城町石疊道","晚上：新都心商圈自由活動"], hotel: "" },
+      { day: 8, displayDate: "27/12", place: "沖繩", theme: "北谷海濱日", detail: ["上午：美國村拍照打卡","中午：海景餐廳","下午：日落海灘（Sunset Beach）自由時間","晚上：美國村夜景＋摩天輪"], hotel: "" },
+      { day: 9, displayDate: "28/12", place: "沖繩", theme: "中部自然與購物", detail: ["上午：萬座毛觀景","中午：恩納村海鮮午餐","下午：永旺夢樂城 Rycom 購物","晚上：返回那霸，居酒屋晚餐"], hotel: "" },
+      { day: 10, displayDate: "29/12", place: "沖繩", theme: "南部景點巡禮", detail: ["上午：瀨長島 Umikaji Terrace","中午：南部咖啡店／輕食","下午：沖繩世界文化王國、玉泉洞","晚上：飯店附近自由活動"], hotel: "" },
+      { day: 11, displayDate: "30/12", place: "沖繩", theme: "輕鬆收尾日", detail: ["上午：奧武山公園散步／最後採購","中午：沖繩料理午餐","下午：機場前手信採買（紅芋塔、黑糖）","晚上：行程結束"], hotel: "" }
+    ];
+
+    const day6to11Official = [
+      { day: 6, displayDate: "25/12", place: "北海道", theme: "雪國行", detail: ["上午：東京出發","中午：旭川","下午：買蟹","晚上：B&B聖誕大餐+-燈飾"], hotel: "Air B&B mush rooms" },
+      { day: 7, displayDate: "26/12", place: "北海道", theme: "大雪山", detail: ["上午：大雪山旭岳纜車","中午：森の旅亭びえい","下午：青池點燈"], hotel: "森の旅亭びえい ♨️" },
+      { day: 8, displayDate: "27/12", place: "北海道", theme: "雪地摩托之旅", detail: ["上午：美瑛聖誕樹","中午：雪地摩托","下午：森林精靈露台","晚上：北海道MASAJIN富良野店"], hotel: "天然温泉紫雲之湯 富良野拉維斯塔山飯店 ♨️" },
+      { day: 9, displayDate: "28/12", place: "北海道", theme: "溫泉秘湯", detail: ["上午：離開富良野","中午：頭大佛殿","下午：丸駒溫泉旅館"], hotel: "丸駒溫泉旅館♨️" },
+      { day: 10, displayDate: "29/12", place: "北海道", theme: "札幌市區", detail: ["上午：離開支笏湖","中午：新千歲機場還車","下午：札幌湯咖喱","晚上：自由時間"], hotel: "Vessel Hotel Campana薄野飯店 ♨️" },
+      { day: 11, displayDate: "30/12", place: "北海道", theme: "離開札幌", detail: ["上午：北海道神宮","中午：新千歲機場","下午：札幌去東京","晚上：自由時間"], hotel: "" }
+    ];
+
+    const listEl = document.getElementById("list");
+    const timelineEl = document.getElementById("timeline");
+    const jumpTodayBtn = document.getElementById("jumpTodayBtn");
+    const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
+
+    const countLabel = document.getElementById("countLabel");
+    const statusText = document.getElementById("statusText");
+    const todayPick = document.getElementById("todayPick");
+
+    const dEl = document.getElementById("d");
+    const hEl = document.getElementById("h");
+    const mEl = document.getElementById("m");
+    const sEl = document.getElementById("s");
+    const unitEls = [
+      document.getElementById("unitD"),
+      document.getElementById("unitH"),
+      document.getElementById("unitM"),
+      document.getElementById("unitS")
+    ];
+
+    const overlayEl = document.getElementById("emergencyOverlay");
+    const line1El = document.getElementById("typeLine1");
+    const line2El = document.getElementById("typeLine2");
+    const closeEmergencyBtn = document.getElementById("closeEmergency");
+    const switchRitualEl = document.getElementById("switchRitual");
+
+    const expandedDay1to5 = new Set();
+    const expandedDay6to11 = new Set();
+
+    let emergencyShown = false;
+    let emergencyDismissed = false;
+    let typingTimer = null;
+    let ritualPlayed = false;
+    let ritualInProgress = false;
+    let currentFilter = "all";
+    let booting = true;
+
+    const uiCache = {
+      timelineKey: "",
+      listKey: "",
+      todayPickKey: "",
+      pulseOn: null,
+      d: "",
+      h: "",
+      m: "",
+      s: "",
+      countLabel: "",
+      statusHTML: ""
+    };
+
+    const timeGuard = {
+      mode: "syncing",
+      baseMs: Date.now(),
+      basePerf: performance.now()
+    };
+
+    const hkDatePartsFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: HK_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    });
+
+    function getHKYMD(date) {
+      const parts = hkDatePartsFormatter.formatToParts(date);
+      let y = "", m = "", d = "";
+      for (const p of parts) {
+        if (p.type === "year") y = p.value;
+        else if (p.type === "month") m = p.value;
+        else if (p.type === "day") d = p.value;
+      }
+      return `${y}-${m}-${d}`;
+    }
+
+    const dayYmdMap = new Map();
+    for (let day = 1; day <= 11; day++) {
+      dayYmdMap.set(day, getHKYMD(dayDateByDayNum(day)));
+    }
+
+    function fmt(dt){
+      return dt.toLocaleString("zh-Hant",{
+        timeZone: HK_TIMEZONE,
+        year:"numeric", month:"2-digit", day:"2-digit",
+        hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false
+      });
+    }
+
+    function getAppNow() {
+      return new Date(timeGuard.baseMs + (performance.now() - timeGuard.basePerf));
+    }
+
+    function setBaseTime(ms, mode) {
+      timeGuard.baseMs = ms;
+      timeGuard.basePerf = performance.now();
+      timeGuard.mode = mode;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 3500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function syncTrustedTime() {
+      const sources = [
+        async () => {
+          const res = await fetchWithTimeout("https://worldtimeapi.org/api/timezone/Asia/Hong_Kong");
+          if (!res.ok) throw new Error("worldtimeapi failed");
+          const data = await res.json();
+          return new Date(data.datetime).getTime();
+        },
+        async () => {
+          const res = await fetchWithTimeout("https://timeapi.io/api/Time/current/zone?timeZone=Asia/Hong_Kong");
+          if (!res.ok) throw new Error("timeapi failed");
+          const data = await res.json();
+          if (data.dateTime) return new Date(data.dateTime).getTime();
+          if (data.year) return hkDate(data.year, data.month, data.day, data.hour, data.minute, data.seconds || 0).getTime();
+          throw new Error("timeapi parse failed");
+        }
+      ];
+
+      for (const getSourceTime of sources) {
+        try {
+          const t = await getSourceTime();
+          if (Number.isFinite(t)) {
+            setBaseTime(t, "trusted");
+            return true;
+          }
+        } catch (_) {}
+      }
+
+      setBaseTime(Date.now(), "local-monotonic");
+      return false;
+    }
+
+    function getCurrentDay6to11(now) {
+      return now >= hokkaidoSwitchTime ? day6to11Official : day6to11Preview;
+    }
+
+    function getUnlockedMask(now) {
+      return day1to5.map(item => (now >= atMidnight(item.date) ? "1" : "0")).join("");
+    }
+
+    function getTodayItem(now, todayYmd) {
+      const day6to11Current = getCurrentDay6to11(now);
+      const all = [...day1to5, ...day6to11Current];
+      return all.find(item => dayYmdMap.get(item.day) === todayYmd) || null;
+    }
+
+    function updateTodayPick(now, todayYmd){
+      const switched = now >= hokkaidoSwitchTime ? "1" : "0";
+      const key = `${todayYmd}|${switched}`;
+      if (uiCache.todayPickKey === key) return;
+
+      const item = getTodayItem(now, todayYmd);
+      if (item) {
+        todayPick.innerHTML = `今日推薦：<strong>Day ${item.day}｜${item.place}</strong>・${item.theme}`;
+      } else {
+        todayPick.innerHTML = `今日推薦：<strong>未到當日行程</strong>，可先查看已公佈內容。`;
+      }
+      uiCache.todayPickKey = key;
+    }
+
+    function renderTimelineSkeleton() {
+      timelineEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 11; i++) {
+        const node = document.createElement("div");
+        node.className = "timeline-skeleton-node";
+        node.innerHTML = `
+          <div class="sk-line sm" style="margin: 10px;"></div>
+          <div class="sk-line md" style="margin: 10px;"></div>
+          <div class="sk-line lg" style="margin: 10px;"></div>
+        `;
+        frag.appendChild(node);
+      }
+      timelineEl.appendChild(frag);
+    }
+
+    function renderListSkeleton(count = 6) {
+      listEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement("article");
+        card.className = "skeleton-card";
+        card.innerHTML = `
+          <div class="sk-line sm"></div>
+          <div class="sk-line lg"></div>
+          <div class="sk-line md"></div>
+          <div class="sk-line lg"></div>
+        `;
+        frag.appendChild(card);
+      }
+      listEl.appendChild(frag);
+    }
+
+    function renderTimeline(now, todayYmd){
+      const switched = now >= hokkaidoSwitchTime;
+      const unlockedMask = getUnlockedMask(now);
+      const key = `${unlockedMask}|${switched ? "1" : "0"}|${todayYmd}`;
+      if (uiCache.timelineKey === key) return;
+
+      const after5 = getCurrentDay6to11(now);
+      const all = [...day1to5, ...after5];
+
+      const frag = document.createDocumentFragment();
+
+      all.forEach(item => {
+        let status = "pending";
+        let titlePlace = item.place;
+        let metaText = "";
+
+        if (item.day <= 5) {
+          const unlock = atMidnight(item.date);
+          const unlocked = now >= unlock;
+          status = unlocked ? "open" : "locked";
+          titlePlace = unlocked ? item.place : "待公布";
+          metaText = unlocked ? "已公佈" : `將於 ${fmt(unlock)} 公佈`;
+        } else {
+          status = switched ? "open" : "pending";
+          metaText = switched ? "已公佈" : "預告中";
+        }
+
+        const isToday = dayYmdMap.get(item.day) === todayYmd;
+        const node = document.createElement("div");
+        node.className = `node ${status} ${isToday ? "today" : ""}`;
+        node.innerHTML = `
+          <div class="dot"></div>
+          <div class="node-day">Day ${item.day}（${item.displayDate}）</div>
+          <div class="node-title">${titlePlace}</div>
+          <div class="node-meta">${metaText}</div>
+        `;
+        frag.appendChild(node);
+      });
+
+      timelineEl.innerHTML = "";
+      timelineEl.appendChild(frag);
+      uiCache.timelineKey = key;
+    }
+
+    function shouldShowCard({ group, state }) {
+      if (currentFilter === "all") return true;
+      if (currentFilter === "open") return state === "open";
+      if (currentFilter === "locked") return state !== "open";
+      if (currentFilter === "day6to11") return group === "day6to11";
+      return true;
+    }
+
+    function setToSortedString(setObj) {
+      return [...setObj].sort((a,b) => a - b).join(",");
+    }
+
+    function renderList(now, todayYmd){
+      const switched = now >= hokkaidoSwitchTime;
+      const unlockedMask = getUnlockedMask(now);
+      const key = [
+        currentFilter,
+        unlockedMask,
+        switched ? "1" : "0",
+        todayYmd,
+        setToSortedString(expandedDay1to5),
+        setToSortedString(expandedDay6to11)
+      ].join("|");
+
+      if (uiCache.listKey === key) return;
+
+      const day6to11Current = getCurrentDay6to11(now);
+      let shownCount = 0;
+      const frag = document.createDocumentFragment();
+
+      day1to5.forEach(item => {
+        const unlockTime = atMidnight(item.date);
+        const unlocked = now >= unlockTime;
+        const state = unlocked ? "open" : "locked";
+        if (!shouldShowCard({ group: "day1to5", state })) return;
+
+        shownCount++;
+        const isOpen = expandedDay1to5.has(item.day);
+        const isToday = dayYmdMap.get(item.day) === todayYmd;
+
+        const node = document.createElement("article");
+        node.className = `item ${unlocked ? "state-open":"state-locked"} ${isToday ? "is-today":""}`;
+        node.dataset.day = String(item.day);
+        node.innerHTML = `
+          <div class="top">
+            <div class="left">
+              <span class="badge ${unlocked ? "b-open":"b-lock"}">${unlocked ? "✅ 已公佈":"🔒 未公佈"}</span>
+              <div class="title">${unlocked ? `Day ${item.day}（${item.displayDate}）｜${item.place}` : `Day ${item.day}（${item.displayDate}）｜待公布`}</div>
+              <div class="meta">公布時間：${fmt(unlockTime)}</div>
+            </div>
+            ${unlocked
+              ? `<button class="btn btn-open day1to5-toggle" data-day="${item.day}">${isOpen ? "收起行程":"查看行程"}</button>`
+              : `<span class="btn btn-disabled">未到公佈時間</span>`
+            }
+          </div>
+          ${unlocked && isOpen ? `
+            <div class="preview">
+              <p class="preview-title">Day ${item.day}（${item.displayDate}）${item.theme}</p>
+              <ul>${item.detail.map(line => `<li>${line}</li>`).join("")}</ul>
+              ${item.hotel ? `<div class="hotel">酒店：${item.hotel}</div>` : ""}
+            </div>
+          ` : ""}
+        `;
+        frag.appendChild(node);
+      });
+
+      day6to11Current.forEach(item => {
+        const state = switched ? "open" : "pending";
+        if (!shouldShowCard({ group: "day6to11", state })) return;
+
+        shownCount++;
+        const isOpen = expandedDay6to11.has(item.day);
+        const isToday = dayYmdMap.get(item.day) === todayYmd;
+        const badgeClass = switched ? "b-open":"b-pending";
+        const badgeText = switched ? "✅ 已公佈":"⏳ 預告中";
+        const metaText = switched ? "北海道正式行程已解鎖" : "沖繩預告行程（最終安排以最新公布為準）";
+
+        const node = document.createElement("article");
+        node.className = `item ${switched ? "state-open":"state-pending"} ${isToday ? "is-today":""}`;
+        node.dataset.day = String(item.day);
+        node.innerHTML = `
+          <div class="top">
+            <div class="left">
+              <span class="badge ${badgeClass}">${badgeText}</span>
+              <div class="title">Day ${item.day}（${item.displayDate}）｜${item.place}</div>
+              <div class="meta">${metaText}</div>
+            </div>
+            <button class="btn btn-open day6to11-toggle" data-day="${item.day}">${isOpen ? "收起行程":"查看行程"}</button>
+          </div>
+          ${isOpen ? `
+            <div class="preview">
+              <p class="preview-title">Day ${item.day}（${item.displayDate}）${item.theme}</p>
+              <ul>${item.detail.map(line => `<li>${line}</li>`).join("")}</ul>
+              ${item.hotel ? `<div class="hotel">酒店：${item.hotel}</div>` : ""}
+            </div>
+          ` : ""}
+        `;
+        frag.appendChild(node);
+      });
+
+      if (shownCount === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "目前篩選下沒有可顯示的行程，請切換其他篩選。";
+        frag.appendChild(empty);
+      }
+
+      listEl.innerHTML = "";
+      listEl.appendChild(frag);
+      uiCache.listKey = key;
+    }
+
+    function updateFilterButtons() {
+      filterButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === currentFilter);
+      });
+    }
+
+    function invalidateListRender() {
+      uiCache.listKey = "";
+    }
+
+    function jumpToTodayCard() {
+      const now = getAppNow();
+      const todayYmd = getHKYMD(now);
+      const todayItem = getTodayItem(now, todayYmd);
+
+      if (!todayItem) {
+        document.querySelector(".hero").scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
+      if (currentFilter !== "all") {
+        currentFilter = "all";
+        updateFilterButtons();
+        invalidateListRender();
+      }
+
+      if (todayItem.day <= 5) {
+        const unlocked = now >= atMidnight(todayItem.date);
+        if (unlocked) expandedDay1to5.add(todayItem.day);
+      } else {
+        expandedDay6to11.add(todayItem.day);
+      }
+
+      invalidateListRender();
+      renderList(now, todayYmd);
+
+      const target = listEl.querySelector(`.item[data-day="${todayItem.day}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.classList.remove("jump-flash");
+        void target.offsetWidth;
+        target.classList.add("jump-flash");
+      }
+    }
+
+    listEl.addEventListener("click", (e) => {
+      const b1 = e.target.closest(".day1to5-toggle");
+      if (b1) {
+        const day = Number(b1.dataset.day);
+        expandedDay1to5.has(day) ? expandedDay1to5.delete(day) : expandedDay1to5.add(day);
+        invalidateListRender();
+        renderList(getAppNow(), getHKYMD(getAppNow()));
+        return;
+      }
+      const b2 = e.target.closest(".day6to11-toggle");
+      if (b2) {
+        const day = Number(b2.dataset.day);
+        expandedDay6to11.has(day) ? expandedDay6to11.delete(day) : expandedDay6to11.add(day);
+        invalidateListRender();
+        renderList(getAppNow(), getHKYMD(getAppNow()));
+      }
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter || "all";
+        updateFilterButtons();
+        invalidateListRender();
+        const now = getAppNow();
+        renderList(now, getHKYMD(now));
+      });
+    });
+
+    jumpTodayBtn.addEventListener("click", jumpToTodayCard);
+
+    function getNextEvent(now){
+      const events = [];
+      day1to5.forEach(item => {
+        const t = atMidnight(item.date);
+        if (now < t) events.push({ time: t, label: `距離 Day ${item.day} 公布：` });
+      });
+      if (now < hokkaidoSwitchTime) events.push({ time: hokkaidoSwitchTime, label: "距離下一次切換：" });
+      if (!events.length) return null;
+      events.sort((a,b)=>a.time-b.time);
+      return events[0];
+    }
+
+    function pulseCountdownUnits(enable){
+      if (uiCache.pulseOn === enable) return;
+      unitEls.forEach(el => enable ? el.classList.add("pulse") : el.classList.remove("pulse"));
+      uiCache.pulseOn = enable;
+    }
+
+    function setTextIfChanged(el, nextText, cacheKey) {
+      if (uiCache[cacheKey] === nextText) return;
+      el.textContent = nextText;
+      uiCache[cacheKey] = nextText;
+    }
+
+    function setHTMLIfChanged(el, nextHTML, cacheKey) {
+      if (uiCache[cacheKey] === nextHTML) return;
+      el.innerHTML = nextHTML;
+      uiCache[cacheKey] = nextHTML;
+    }
+
+    function openEmergencyModal(){
+      overlayEl.classList.add("active");
+      document.body.classList.add("modal-open");
+      closeEmergencyBtn.disabled = true;
+      closeEmergencyBtn.classList.remove("ready");
+      startTypewriter();
+    }
+
+    function closeEmergencyModal(){
+      overlayEl.classList.remove("active");
+      document.body.classList.remove("modal-open");
+      line1El.classList.remove("cursor");
+      line2El.classList.remove("cursor");
+      emergencyDismissed = true;
+    }
+
+    function startTypewriter(){
+      const msg1 = "緊急告知‼️🚨🚨 沖繩行程將會取消";
+      const msg2 = "❄️將由雪國補上❄️";
+
+      line1El.textContent = "";
+      line2El.textContent = "";
+      line1El.classList.add("cursor");
+      line2El.classList.remove("cursor");
+
+      let i = 0, j = 0, phase = 1;
+      if (typingTimer) clearInterval(typingTimer);
+
+      typingTimer = setInterval(() => {
+        if (phase === 1) {
+          line1El.textContent = msg1.slice(0, i + 1);
+          i++;
+          if (i >= msg1.length) {
+            phase = 2;
+            line1El.classList.remove("cursor");
+            line2El.classList.add("cursor");
+          }
+          return;
+        }
+        line2El.textContent = msg2.slice(0, j + 1);
+        j++;
+        if (j >= msg2.length) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+          line2El.classList.remove("cursor");
+          closeEmergencyBtn.disabled = false;
+          closeEmergencyBtn.classList.add("ready");
+        }
+      }, 75);
+    }
+
+    function playRitualThenModal(){
+      if (ritualInProgress || ritualPlayed) return;
+      ritualInProgress = true;
+      ritualPlayed = true;
+      switchRitualEl.classList.add("active");
+      setTimeout(() => {
+        switchRitualEl.classList.remove("active");
+        ritualInProgress = false;
+        openEmergencyModal();
+      }, 1100);
+    }
+
+    function maybeTriggerEmergency(now){
+      const inWindow = now >= emergencyStartTime && now <= emergencyEndTime;
+      if (!inWindow) return;
+      if (!emergencyShown && !emergencyDismissed) {
+        emergencyShown = true;
+        playRitualThenModal();
+      }
+    }
+
+    function refreshStaticSections(now, todayYmd) {
+      updateTodayPick(now, todayYmd);
+      renderTimeline(now, todayYmd);
+      renderList(now, todayYmd);
+    }
+
+    function renderCountdown(){
+      if (booting) return;
+
+      const now = getAppNow();
+      const todayYmd = getHKYMD(now);
+
+      maybeTriggerEmergency(now);
+      refreshStaticSections(now, todayYmd);
+
+      const event = getNextEvent(now);
+
+      if (!event) {
+        setTextIfChanged(dEl, "00", "d");
+        setTextIfChanged(hEl, "00", "h");
+        setTextIfChanged(mEl, "00", "m");
+        setTextIfChanged(sEl, "00", "s");
+        setTextIfChanged(countLabel, "所有更新已完成", "countLabel");
+        setHTMLIfChanged(statusText, `<span class="ok">✅ Day 1–11 已全部公布</span>`, "statusHTML");
+        pulseCountdownUnits(false);
+        return;
+      }
+
+      let diff = event.time - now;
+      if (diff < 0) diff = 0;
+
+      const dayMs = 24 * 60 * 60 * 1000;
+      const hrMs = 60 * 60 * 1000;
+      const minMs = 60 * 1000;
+
+      const dd = Math.floor(diff / dayMs);
+      const hh = Math.floor((diff % dayMs) / hrMs);
+      const mm = Math.floor((diff % hrMs) / minMs);
+      const ss = Math.floor((diff % minMs) / 1000);
+
+      setTextIfChanged(dEl, String(dd).padStart(2, "0"), "d");
+      setTextIfChanged(hEl, String(hh).padStart(2, "0"), "h");
+      setTextIfChanged(mEl, String(mm).padStart(2, "0"), "m");
+      setTextIfChanged(sEl, String(ss).padStart(2, "0"), "s");
+      setTextIfChanged(countLabel, event.label, "countLabel");
+      setHTMLIfChanged(statusText, `下一次更新時間（香港）：<span class="warn">${fmt(event.time)}</span>`, "statusHTML");
+
+      pulseCountdownUnits(diff <= 10000 && diff > 0);
+    }
+
+    function buildLights(){
+      const lights = document.getElementById("lights");
+      const colors = ["#ef4444", "#22c55e", "#facc15", "#60a5fa", "#f97316"];
+      const gap = 40;
+      const count = Math.ceil(window.innerWidth / gap);
+      lights.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++){
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
+        bulb.style.left = `${i * gap + 8}px`;
+        bulb.style.color = colors[i % colors.length];
+        bulb.style.animationDelay = `${(i % 7) * 0.2}s, ${(i % 11) * 0.17}s`;
+        frag.appendChild(bulb);
+      }
+      lights.appendChild(frag);
+    }
+
+    function buildSnowLayer(id, count, minSize, maxSize, minDur, maxDur){
+      const layer = document.getElementById(id);
+      layer.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++){
+        const f = document.createElement("span");
+        f.className = "flake";
+        f.textContent = "❄";
+        f.style.left = `${Math.random() * 100}%`;
+        f.style.fontSize = `${minSize + Math.random() * (maxSize - minSize)}px`;
+        f.style.animationDuration = `${minDur + Math.random() * (maxDur - minDur)}s`;
+        f.style.animationDelay = `${Math.random() * 10}s`;
+        f.style.opacity = `${0.3 + Math.random() * 0.65}`;
+        frag.appendChild(f);
+      }
+      layer.appendChild(frag);
+    }
+
+    function buildSnow(){
+      buildSnowLayer("snowFar", 26, 8, 12, 16, 24);
+      buildSnowLayer("snowMid", 34, 10, 15, 10, 16);
+      buildSnowLayer("snowNear", 22, 14, 20, 7, 11);
+    }
+
+    closeEmergencyBtn.addEventListener("click", closeEmergencyModal);
+
+    async function boot() {
+      buildLights();
+      buildSnow();
+      renderTimelineSkeleton();
+      renderListSkeleton(6);
+      updateFilterButtons();
+
+      await syncTrustedTime();
+
+      booting = false;
+      renderCountdown();
+      setInterval(renderCountdown, 1000);
+
+      setInterval(async () => {
+        await syncTrustedTime();
+      }, 5 * 60 * 1000);
+    }
+
+    boot();
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        buildLights();
+      }, 150);
+    });
+  </script>
+</body>
+</html>
