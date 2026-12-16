@@ -612,7 +612,7 @@
       </div>
 
       <h1>🗓️ 冬季行2026｜行程倒計時公佈</h1>
-      <p class="desc">Day 1–5 按每日 00:00（當地時間）解鎖。Day 6–11 顯示沖繩。</p>
+      <p class="desc">Day 1–5 按前一天 22:00（當地時間）解鎖。Day 6–11 顯示沖繩預告。</p>
 
       <div class="filters" aria-label="行程篩選">
         <span class="filter-title">篩選：</span>
@@ -646,30 +646,33 @@
     <section class="list" id="list"></section>
 
     <p class="foot">
+      可修改：<code>YEAR</code>、<code>day1to5</code>、<code>day6to11Preview</code>、<code>day6to11Official</code>。修改後請重新整理頁面。<br/>
+      ※ 強防作弊版本建議改成後端控制解鎖。
     </p>
   </main>
 
   <script>
     const YEAR = 2026;
-    const HK_OFFSET_HOURS = 8;
-    const HK_TIMEZONE = "Asia/Hong_Kong";
+    const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-    function hkDate(y, m, d, hh = 0, mm = 0, ss = 0) {
-      return new Date(Date.UTC(y, m - 1, d, hh - HK_OFFSET_HOURS, mm, ss));
+    function localDate(y, m, d, hh = 0, mm = 0, ss = 0) {
+      return new Date(y, m - 1, d, hh, mm, ss, 0);
     }
 
-    function atMidnight(mmdd) {
+    function day1to5ReleaseTime(mmdd) {
       const [m, d] = mmdd.split("-").map(Number);
-      return hkDate(YEAR, m, d, 0, 0, 0);
+      const dayMidnight = localDate(YEAR, m, d, 0, 0, 0); // 該日 00:00（當地）
+      return new Date(dayMidnight.getTime() - 2 * 60 * 60 * 1000); // 前一天 22:00（當地）
     }
 
     function dayDateByDayNum(dayNum){
-      return hkDate(YEAR, 12, 19 + dayNum, 0, 0, 0);
+      return localDate(YEAR, 12, 19 + dayNum, 0, 0, 0);
     }
 
-    const hokkaidoSwitchTime = hkDate(YEAR, 12, 25, 7, 0, 0);
-    const emergencyStartTime = hkDate(YEAR, 12, 25, 7, 0, 0);
-    const emergencyEndTime = hkDate(YEAR, 12, 25, 9, 30, 0);
+    // 北海道正式公布時間（維持日期與時刻不變，改以當地時間解讀）
+    const hokkaidoSwitchTime = localDate(YEAR, 12, 25, 7, 0, 0);
+    const emergencyStartTime = localDate(YEAR, 12, 25, 7, 0, 0);
+    const emergencyEndTime = localDate(YEAR, 12, 25, 9, 30, 0);
 
     const day1to5 = [
       { day: 1, date: "12-20", displayDate: "20/12", place: "和歌山", theme: "自駕遊開始日", detail: ["上午：香港出發","中午：台灣中轉","下午：取車，往白濱出發","晚上：拉麵加白良濱海灘"], hotel: "和歌山南部美爵溫泉度假酒店 ♨️" },
@@ -753,32 +756,21 @@
       basePerf: performance.now()
     };
 
-    const hkDatePartsFormatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: HK_TIMEZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    });
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
 
-    function getHKYMD(date) {
-      const parts = hkDatePartsFormatter.formatToParts(date);
-      let y = "", m = "", d = "";
-      for (const p of parts) {
-        if (p.type === "year") y = p.value;
-        else if (p.type === "month") m = p.value;
-        else if (p.type === "day") d = p.value;
-      }
-      return `${y}-${m}-${d}`;
+    function getLocalYMD(date) {
+      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
     }
 
     const dayYmdMap = new Map();
     for (let day = 1; day <= 11; day++) {
-      dayYmdMap.set(day, getHKYMD(dayDateByDayNum(day)));
+      dayYmdMap.set(day, getLocalYMD(dayDateByDayNum(day)));
     }
 
     function fmt(dt){
       return dt.toLocaleString("zh-Hant",{
-        timeZone: HK_TIMEZONE,
         year:"numeric", month:"2-digit", day:"2-digit",
         hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false
       });
@@ -805,20 +797,29 @@
       }
     }
 
+    function getWorldTimeApiPathFromTimeZone(tz) {
+      return tz.split("/").map(encodeURIComponent).join("/");
+    }
+
     async function syncTrustedTime() {
+      const tzPath = getWorldTimeApiPathFromTimeZone(LOCAL_TIMEZONE);
+      const encodedTz = encodeURIComponent(LOCAL_TIMEZONE);
+
       const sources = [
         async () => {
-          const res = await fetchWithTimeout("https://worldtimeapi.org/api/timezone/Asia/Hong_Kong");
+          const res = await fetchWithTimeout(`https://worldtimeapi.org/api/timezone/${tzPath}`);
           if (!res.ok) throw new Error("worldtimeapi failed");
           const data = await res.json();
-          return new Date(data.datetime).getTime();
+          if (data.datetime) return new Date(data.datetime).getTime();
+          if (typeof data.unixtime === "number") return data.unixtime * 1000;
+          throw new Error("worldtimeapi parse failed");
         },
         async () => {
-          const res = await fetchWithTimeout("https://timeapi.io/api/Time/current/zone?timeZone=Asia/Hong_Kong");
+          const res = await fetchWithTimeout(`https://timeapi.io/api/Time/current/zone?timeZone=${encodedTz}`);
           if (!res.ok) throw new Error("timeapi failed");
           const data = await res.json();
           if (data.dateTime) return new Date(data.dateTime).getTime();
-          if (data.year) return hkDate(data.year, data.month, data.day, data.hour, data.minute, data.seconds || 0).getTime();
+          if (data.year) return localDate(data.year, data.month, data.day, data.hour, data.minute, data.seconds || 0).getTime();
           throw new Error("timeapi parse failed");
         }
       ];
@@ -842,7 +843,7 @@
     }
 
     function getUnlockedMask(now) {
-      return day1to5.map(item => (now >= atMidnight(item.date) ? "1" : "0")).join("");
+      return day1to5.map(item => (now >= day1to5ReleaseTime(item.date) ? "1" : "0")).join("");
     }
 
     function getTodayItem(now, todayYmd) {
@@ -915,7 +916,7 @@
         let metaText = "";
 
         if (item.day <= 5) {
-          const unlock = atMidnight(item.date);
+          const unlock = day1to5ReleaseTime(item.date);
           const unlocked = now >= unlock;
           status = unlocked ? "open" : "locked";
           titlePlace = unlocked ? item.place : "待公布";
@@ -973,7 +974,7 @@
       const frag = document.createDocumentFragment();
 
       day1to5.forEach(item => {
-        const unlockTime = atMidnight(item.date);
+        const unlockTime = day1to5ReleaseTime(item.date);
         const unlocked = now >= unlockTime;
         const state = unlocked ? "open" : "locked";
         if (!shouldShowCard({ group: "day1to5", state })) return;
@@ -990,7 +991,7 @@
             <div class="left">
               <span class="badge ${unlocked ? "b-open":"b-lock"}">${unlocked ? "✅ 已公佈":"🔒 未公佈"}</span>
               <div class="title">${unlocked ? `Day ${item.day}（${item.displayDate}）｜${item.place}` : `Day ${item.day}（${item.displayDate}）｜待公布`}</div>
-              <div class="meta">公布時間：${fmt(unlockTime)}</div>
+              <div class="meta">公布時間：${fmt(unlockTime)}（當地時間）</div>
             </div>
             ${unlocked
               ? `<button class="btn btn-open day1to5-toggle" data-day="${item.day}">${isOpen ? "收起行程":"查看行程"}</button>`
@@ -1066,7 +1067,7 @@
 
     function jumpToTodayCard() {
       const now = getAppNow();
-      const todayYmd = getHKYMD(now);
+      const todayYmd = getLocalYMD(now);
       const todayItem = getTodayItem(now, todayYmd);
 
       if (!todayItem) {
@@ -1081,7 +1082,7 @@
       }
 
       if (todayItem.day <= 5) {
-        const unlocked = now >= atMidnight(todayItem.date);
+        const unlocked = now >= day1to5ReleaseTime(todayItem.date);
         if (unlocked) expandedDay1to5.add(todayItem.day);
       } else {
         expandedDay6to11.add(todayItem.day);
@@ -1105,7 +1106,8 @@
         const day = Number(b1.dataset.day);
         expandedDay1to5.has(day) ? expandedDay1to5.delete(day) : expandedDay1to5.add(day);
         invalidateListRender();
-        renderList(getAppNow(), getHKYMD(getAppNow()));
+        const now = getAppNow();
+        renderList(now, getLocalYMD(now));
         return;
       }
       const b2 = e.target.closest(".day6to11-toggle");
@@ -1113,7 +1115,8 @@
         const day = Number(b2.dataset.day);
         expandedDay6to11.has(day) ? expandedDay6to11.delete(day) : expandedDay6to11.add(day);
         invalidateListRender();
-        renderList(getAppNow(), getHKYMD(getAppNow()));
+        const now = getAppNow();
+        renderList(now, getLocalYMD(now));
       }
     });
 
@@ -1123,7 +1126,7 @@
         updateFilterButtons();
         invalidateListRender();
         const now = getAppNow();
-        renderList(now, getHKYMD(now));
+        renderList(now, getLocalYMD(now));
       });
     });
 
@@ -1132,7 +1135,7 @@
     function getNextEvent(now){
       const events = [];
       day1to5.forEach(item => {
-        const t = atMidnight(item.date);
+        const t = day1to5ReleaseTime(item.date);
         if (now < t) events.push({ time: t, label: `距離 Day ${item.day} 公布：` });
       });
       if (now < hokkaidoSwitchTime) events.push({ time: hokkaidoSwitchTime, label: "距離下一次切換：" });
@@ -1241,7 +1244,7 @@
       if (booting) return;
 
       const now = getAppNow();
-      const todayYmd = getHKYMD(now);
+      const todayYmd = getLocalYMD(now);
 
       maybeTriggerEmergency(now);
       refreshStaticSections(now, todayYmd);
@@ -1276,7 +1279,7 @@
       setTextIfChanged(mEl, String(mm).padStart(2, "0"), "m");
       setTextIfChanged(sEl, String(ss).padStart(2, "0"), "s");
       setTextIfChanged(countLabel, event.label, "countLabel");
-      setHTMLIfChanged(statusText, `下一次更新時間（香港）：<span class="warn">${fmt(event.time)}</span>`, "statusHTML");
+      setHTMLIfChanged(statusText, `下一次更新時間（當地）：<span class="warn">${fmt(event.time)}</span>`, "statusHTML");
 
       pulseCountdownUnits(diff <= 10000 && diff > 0);
     }
